@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'egs_super_secret_key'
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'egs_super_secret_key')
 
 CONFIG_FILE = 'config.json'
 
@@ -18,8 +18,13 @@ def load_config():
 
 config_data = load_config()
 
-# Use Supabase/PostgreSQL from config.json, fallback to env var, fallback to local SQLite
-db_url = config_data.get('DATABASE_URL') or os.environ.get('DATABASE_URL', 'sqlite:///egs.db')
+# Use env var first, then config.json, then fallback to SQLite
+# On Vercel (serverless), use /tmp for writable SQLite storage
+db_url = os.environ.get('DATABASE_URL') or config_data.get('DATABASE_URL')
+if not db_url:
+    # /tmp is the only writable dir on Vercel serverless
+    sqlite_path = '/tmp/egs.db' if os.environ.get('VERCEL') else 'instance/egs.db'
+    db_url = f'sqlite:///{sqlite_path}'
 if db_url.startswith("postgres://"):
     db_url = db_url.replace("postgres://", "postgresql://", 1)
 app.config['SQLALCHEMY_DATABASE_URI'] = db_url
@@ -376,6 +381,8 @@ def init_db():
             db.session.add(admin)
             db.session.commit()
 
+# Initialize DB on module load (required for Vercel serverless cold starts)
+init_db()
+
 if __name__ == '__main__':
-    init_db()
     app.run(debug=True, port=5000)
