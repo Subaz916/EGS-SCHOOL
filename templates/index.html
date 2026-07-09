@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Result - Executive Grammar School</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: var(--bg-color);
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+        }
+        .search-container {
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            padding: 40px;
+            border-radius: 20px;
+        }
+        .search-container h1 {
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+        .search-container p {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+        }
+        .search-box-large {
+            display: flex;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 5px;
+            margin-bottom: 20px;
+        }
+        .search-box-large input {
+            flex-grow: 1;
+            border: none;
+            background: transparent;
+            padding: 15px;
+            font-size: 18px;
+            color: var(--text-color);
+            outline: none;
+        }
+        .search-box-large button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .search-box-large button:hover {
+            background: var(--secondary);
+        }
+        .error-msg {
+            color: var(--danger);
+            margin-bottom: 15px;
+            display: none;
+        }
+        .admin-link {
+            display: block;
+            margin-top: 30px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .admin-link:hover {
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body class="light-mode">
+    <div class="search-container glass-panel">
+        <img src="{{ url_for('static', filename='egslogo.jpg') }}" alt="EGS Logo" style="width: 120px; height: 120px; object-fit: contain; margin-bottom: 10px; border-radius: 12px;">
+        <h1>Student Portal</h1>
+        <p>Executive Grammar School — Enter your Roll Number to view your result</p>
+        
+        <div id="error-msg" class="error-msg">Result not found for this Roll Number.</div>
+        
+        <div class="search-box-large">
+            <input type="text" id="roll-input" placeholder="e.g. 101" onkeypress="if(event.key === 'Enter') searchResult()">
+            <button onclick="searchResult()"><i class='bx bx-search'></i></button>
+        </div>
+        
+        <a href="{{ url_for('login') }}" class="admin-link"><i class='bx bx-lock-alt'></i> Admin Login</a>
+    </div>
+
+    <script>
+        async function searchResult() {
+            const roll = document.getElementById('roll-input').value.trim();
+            if (!roll) return;
+            
+            const btn = document.querySelector('.search-box-large button');
+            btn.innerHTML = '<i class="bx bx-loader-alt bx-spin"></i>';
+            
+            try {
+                const res = await fetch(`/api/student_by_roll/${roll}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.has_result) {
+                        window.location.href = `/result/${roll}`;
+                    } else {
+                        showError("Result has not been published yet.");
+                    }
+                } else {
+                    showError("Invalid Roll Number or Student not found.");
+                }
+            } catch (e) {
+                showError("Connection error.");
+            }
+            btn.innerHTML = "<i class='bx bx-search'></i>";
+        }
+        
+        function showError(msg) {
+            const err = document.getElementById('error-msg');
+            err.innerText = msg;
+            err.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

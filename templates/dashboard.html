@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - EGS Result System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="light-mode">
+    <div id="full-loader" class="full-loader hidden">
+        <div class="spinner"></div>
+    </div>
+
+    <div id="dashboard-wrapper" class="dashboard-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar glass-panel">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <img src="{{ url_for('static', filename='egslogo.jpg') }}" alt="EGS" style="width: 36px; height: 36px; object-fit: contain; border-radius: 8px; margin-right: 8px; vertical-align: middle;">
+                    EGS System
+                </div>
+            </div>
+            <ul class="sidebar-menu">
+                <li class="active" data-target="dashboard-view"><i class='bx bx-grid-alt'></i> <span>Dashboard</span></li>
+                <li data-target="students-view"><i class='bx bx-user-pin'></i> <span>Student Management</span></li>
+                <li data-target="results-view"><i class='bx bx-file'></i> <span>Result Management</span></li>
+                <li data-target="issued-view"><i class='bx bx-check-shield'></i> <span>Issued Results</span></li>
+                <li data-target="scanner-view"><i class='bx bx-qr-scan'></i> <span>QR Scanner</span></li>
+                <li data-target="security-view"><i class='bx bx-shield-quarter'></i> <span>Security Logs</span></li>
+                <li data-target="settings-view"><i class='bx bx-cog'></i> <span>Settings</span></li>
+                <li onclick="window.location.href='{{ url_for('logout') }}'" class="logout"><i class='bx bx-log-out'></i> <span>Logout</span></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header glass-panel">
+                <div class="mobile-toggle"><i class='bx bx-menu'></i></div>
+                <div class="search-bar">
+                    <i class='bx bx-search'></i>
+                    <input type="text" id="global-search" placeholder="Search system...">
+                </div>
+                <div class="header-right">
+                    <button id="theme-toggle" class="icon-btn"><i class='bx bx-moon'></i></button>
+                    <div class="admin-profile">
+                        <img src="https://ui-avatars.com/api/?name=Admin&background=2C5EAD&color=fff" alt="Admin">
+                        <div class="admin-info">
+                            <span class="admin-name">{{ current_user.username.capitalize() }}</span>
+                            <span class="admin-role">Super Admin</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <!-- Dashboard View -->
+                <section id="dashboard-view" class="view-section active">
+                    <div class="section-header">
+                        <h2 class="section-title">Dashboard Overview</h2>
+                        <p class="section-subtitle">Local Python Backend Powered System.</p>
+                    </div>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card glass-panel primary-gradient">
+                            <div class="stat-icon"><i class='bx bx-group'></i></div>
+                            <div class="stat-details">
+                                <h3>Total Students</h3>
+                                <p id="stat-students">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel success-gradient">
+                            <div class="stat-icon"><i class='bx bx-check-circle'></i></div>
+                            <div class="stat-details">
+                                <h3>Results Issued</h3>
+                                <p id="stat-issued">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel warning-gradient">
+                            <div class="stat-icon"><i class='bx bx-time-five'></i></div>
+                            <div class="stat-details">
+                                <h3>Pending Results</h3>
+                                <p id="stat-pending">0</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-grid">
+                        <div class="chart-container glass-panel">
+                            <h3>Performance Overview</h3>
+                            <div style="position: relative; height:250px; width:100%">
+                                <canvas id="performanceChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="recent-activity glass-panel">
+                            <h3>Security & Activity Log</h3>
+                            <ul class="activity-list" id="activity-list">
+                                <!-- Populated dynamically -->
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Students View -->
+                <section id="students-view" class="view-section hidden">
+                    <div class="section-header flex-between">
+                        <div>
+                            <h2 class="section-title">Student Management</h2>
+                            <p class="section-subtitle">Manage all student records in the local SQLite DB</p>
+                        </div>
+                        <div class="action-group">
+                            <button class="btn-primary" onclick="window.MainApp.openStudentModal()"><i class='bx bx-plus'></i> Add Student</button>
+                        </div>
+                    </div>
+
+                    <div class="data-table-container glass-panel">
+                        <div class="table-responsive">
+                            <table class="data-table" id="students-table">
+                                <thead>
+                                    <tr>
+                                        <th>Roll No</th>
+                                        <th>Name</th>
+                                        <th>Class</th>
+                                        <th>Father's Name</th>
+                                        <th>Session</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Results View -->
+                <section id="results-view" class="view-section hidden">
+                    <div class="section-header">
+                        <h2 class="section-title">Result Management</h2>
+                        <p class="section-subtitle">Enter marks and generate PDFs automatically</p>
+                    </div>
+                    
+                    <div class="result-entry-container">
+                        <div class="search-student-card glass-panel">
+                            <h3>Find Student</h3>
+                            <div class="search-box large" style="display: flex; gap: 10px; align-items: center; background: rgba(255, 255, 255, 0.1); padding: 10px; border-radius: 12px; border: 1px solid var(--glass-border);">
+                                <i class='bx bx-id-card' style="font-size: 24px; color: var(--primary);"></i>
+                                <input type="text" id="result-roll-search" placeholder="Enter Roll Number and press Enter..." style="flex-grow: 1; border: none; background: transparent; outline: none; font-size: 16px; color: var(--text-color);" autofocus>
+                                <button id="btn-search-roll" class="btn-primary" style="padding: 10px 20px; border-radius: 8px;">Fetch Details</button>
+                            </div>
+                            
+                            <div id="student-preview" class="student-preview hidden">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div id="marks-entry-panel" class="marks-entry-panel glass-panel hidden">
+                            <h3>Enter Marks</h3>
+                            <form id="marks-form">
+                                <div class="input-group" style="margin-bottom: 20px; max-width: 300px;">
+                                    <label>Exam Term</label>
+                                    <select id="result-term" required class="form-control" style="padding: 10px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--bg-color); color: var(--text-color);">
+                                        <option value="1st Term">1st Term</option>
+                                        <option value="Mid Term">Mid Term</option>
+                                        <option value="Final Term" selected>Final Term</option>
+                                    </select>
+                                </div>
+                                <div class="subjects-grid" id="subjects-grid">
+                                    <!-- Dynamic subject inputs based on config -->
+                                </div>
+                                
+                                <div class="calculation-summary glass-panel-inner">
+                                    <div class="summary-item">
+                                        <span>Total Marks:</span><strong id="summary-total">-</strong>
+                                    </div>
+                                    <div class="summary-item">
+                                        <span>Obtained:</span><strong id="summary-obtained">-</strong>
+                                    </div>
+                                    <div class="summary-item">
+                                        <span>Percentage:</span><strong id="summary-percentage">-</strong>
+                                    </div>
+                                    <div class="summary-item">
+                                        <span>Grade:</span><strong id="summary-grade" class="grade-badge">-</strong>
+                                    </div>
+                                </div>
+
+                                <div class="form-actions">
+                                    <button type="submit" class="btn-primary">Save & Publish Result</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Issued Results -->
+                <section id="issued-view" class="view-section hidden">
+                    <div class="section-header">
+                        <h2 class="section-title">Issued Results</h2>
+                        <p class="section-subtitle">View and print published results (Auto-ranked by position)</p>
+                    </div>
+                    <div class="filter-controls glass-panel" style="margin-bottom: 1rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+                        <select id="filter-class" class="form-control" style="padding: 10px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--bg-color); color: var(--text-color);">
+                            <option value="">All Classes</option>
+                            <option value="1">Class 1</option>
+                            <option value="2">Class 2</option>
+                            <option value="3">Class 3</option>
+                            <option value="4">Class 4</option>
+                            <option value="5">Class 5</option>
+                            <option value="6">Class 6</option>
+                            <option value="7">Class 7</option>
+                            <option value="8">Class 8</option>
+                            <option value="9">Class 9</option>
+                            <option value="10">Class 10</option>
+                        </select>
+                        <select id="filter-term" class="form-control" style="padding: 10px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--bg-color); color: var(--text-color);">
+                            <option value="">All Terms</option>
+                            <option value="1st Term">1st Term</option>
+                            <option value="Mid Term">Mid Term</option>
+                            <option value="Final Term">Final Term</option>
+                        </select>
+                        <input type="date" id="filter-date" class="form-control" style="padding: 10px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--bg-color); color: var(--text-color);">
+                        <button class="btn-primary" onclick="window.MainApp.filterIssuedResults()">Filter</button>
+                        <div style="flex-grow: 1;"></div>
+                        <button class="btn-secondary" onclick="window.MainApp.printSelectedResults()" style="background: var(--success); color: white;"><i class='bx bx-printer'></i> Print Selected</button>
+                    </div>
+                    <div class="data-table-container glass-panel">
+                        <div class="table-responsive">
+                            <table class="data-table" id="issued-results-table">
+                                <thead>
+                                    <tr>
+                                        <th><input type="checkbox" id="select-all-results" onclick="window.MainApp.toggleSelectAllResults(this)"></th>
+                                        <th>Roll No</th>
+                                        <th>Name</th>
+                                        <th>Class</th>
+                                        <th>Term</th>
+                                        <th>Date</th>
+                                        <th>Percentage</th>
+                                        <th>Position</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Scanner View -->
+                <section id="scanner-view" class="view-section hidden">
+                    <div class="section-header">
+                        <h2 class="section-title">QR Scanner</h2>
+                        <p class="section-subtitle">Scan a Result Card QR code to verify it online</p>
+                    </div>
+                    <div class="glass-panel" style="padding: 2rem; text-align: center;">
+                        <div id="qr-reader" style="width: 100%; max-width: 500px; margin: 0 auto; border-radius: 12px; overflow: hidden;"></div>
+                        <div id="qr-reader-results" style="margin-top: 1rem; font-weight: bold; color: var(--primary);"></div>
+                    </div>
+                </section>
+                
+                <!-- Security Logs View -->
+                <section id="security-view" class="view-section hidden">
+                    <div class="section-header">
+                        <h2 class="section-title">Security Logs</h2>
+                        <p class="section-subtitle">Audit trail of system access and suspicious activities</p>
+                    </div>
+                    <div class="data-table-container glass-panel">
+                        <div class="table-responsive">
+                            <table class="data-table" id="security-logs-table">
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>Event Type</th>
+                                        <th>Description</th>
+                                        <th>IP Address</th>
+                                        <th>Browser/Device</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Settings View -->
+                <section id="settings-view" class="view-section hidden">
+                    <div class="section-header">
+                        <h2 class="section-title">System Settings</h2>
+                        <p class="section-subtitle">Configure your database connections</p>
+                    </div>
+                    
+                    <div class="glass-panel" style="max-width: 600px; margin: 0 auto; padding: 2rem;">
+                        <h3 style="margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
+                            <i class='bx bxl-postgresql' style="color: #336791; font-size: 24px;"></i> Supabase Database
+                        </h3>
+                        <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 14px;">
+                            Enter your Supabase PostgreSQL connection string below. If left blank, the system will use the local SQLite database.
+                        </p>
+                        <form id="settings-form">
+                            <div class="input-group">
+                                <label>Database Connection URL</label>
+                                <input type="text" id="config-db-url" placeholder="postgresql://postgres.xxx:PASSWORD@aws-0.pooler.supabase.com:6543/postgres">
+                            </div>
+                            <div class="form-actions" style="margin-top: 20px;">
+                                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center;">Save & Restart System</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Student Modal -->
+    <div id="student-modal" class="modal hidden">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h3 id="modal-title">Add New Student</h3>
+                <button class="close-modal"><i class='bx bx-x'></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="student-form">
+                    <input type="hidden" id="student-id">
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label>Student Name</label>
+                            <input type="text" id="stu-name" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Roll Number (Unique)</label>
+                            <input type="text" id="stu-roll" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Registration Number</label>
+                            <input type="text" id="stu-reg" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Class</label>
+                            <select id="stu-class" required>
+                                <option value="1">Class 1</option>
+                                <option value="2">Class 2</option>
+                                <option value="3">Class 3</option>
+                                <option value="4">Class 4</option>
+                                <option value="5">Class 5</option>
+                                <option value="6">Class 6</option>
+                                <option value="7">Class 7</option>
+                                <option value="8">Class 8</option>
+                                <option value="9">Class 9</option>
+                                <option value="10">Class 10</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Father's Name</label>
+                            <input type="text" id="stu-father" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Phone Number / WhatsApp</label>
+                            <input type="tel" id="stu-phone" placeholder="+1234567890">
+                        </div>
+                        <div class="input-group">
+                            <label>Campus ID</label>
+                            <input type="text" id="stu-campus" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Student Photo</label>
+                            <input type="file" id="stu-photo" accept="image/*">
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px; border-top: 1px solid var(--glass-border); padding-top: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <label style="margin:0; font-weight: 600;">Custom Subjects & Max Marks</label>
+                            <button type="button" class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="window.MainApp.addSubjectRow()"><i class='bx bx-plus'></i> Add Subject</button>
+                        </div>
+                        <div id="custom-subjects-container" style="display: flex; flex-direction: column; gap: 10px;">
+                            <!-- Dynamic rows populated by JS -->
+                        </div>
+                    </div>
+
+                    <div class="form-actions right" style="margin-top: 20px;">
+                        <button type="button" class="btn-secondary close-modal">Cancel</button>
+                        <button type="submit" class="btn-primary">Save Student</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Result Template (Hidden, used for PDF generation) -->
+    <div id="result-template-container" style="display: none;">
+        <div id="result-print-area" class="result-card-template"></div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/security.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

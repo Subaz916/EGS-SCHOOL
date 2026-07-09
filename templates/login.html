@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - EGS Result System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="light-mode flex-center">
+    <div class="login-container glass-panel">
+        <div class="login-header">
+            <div class="login-logo">
+                <img src="{{ url_for('static', filename='egslogo.jpg') }}" alt="EGS Logo" style="width: 80px; height: 80px; object-fit: contain; border-radius: 12px;">
+            </div>
+            <h2>EGS Admin Portal</h2>
+            <p>Enter your credentials to access the system</p>
+            {% with messages = get_flashed_messages() %}
+              {% if messages %}
+                <div style="color: var(--danger); margin-bottom: 1rem; font-weight: 500;">
+                  {{ messages[0] }}
+                </div>
+              {% endif %}
+            {% endwith %}
+        </div>
+        <form action="{{ url_for('login') }}" method="POST">
+            <div class="input-group">
+                <i class='bx bx-user'></i>
+                <input type="text" name="username" placeholder="Admin Username" required>
+            </div>
+            <div class="input-group">
+                <i class='bx bx-lock-alt'></i>
+                <input type="password" name="password" placeholder="Password" required>
+            </div>
+            <button type="submit" class="btn-primary w-100">Secure Login</button>
+        </form>
+        <div class="login-footer">
+            <p><i class='bx bx-shield-quarter'></i> Secured by EGS Security System (Local Python Server)</p>
+            <p style="font-size: 0.8rem; margin-top:10px; color:var(--text-muted)">Default: admin / password123</p>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/security.js') }}"></script>
+</body>
+</html>

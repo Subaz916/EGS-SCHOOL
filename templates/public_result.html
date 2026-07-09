@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Result Card - {{ data.name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Roboto', sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding: 20px; }
+        .card-container { background: #fff; width: 800px; padding: 40px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); position: relative; }
+        .header { text-align: center; color: #2a5298; margin-bottom: 30px; position: relative; }
+        .header h1 { font-size: 28px; margin: 0; text-transform: uppercase; letter-spacing: 1px; }
+        .header h2 { font-size: 20px; margin: 5px 0; color: #333; }
+        .header h3 { font-size: 16px; margin: 5px 0; color: #555; }
+        .top-info { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 14px; }
+        .info-col { width: 45%; }
+        .info-row { display: flex; margin-bottom: 8px; }
+        .info-label { font-weight: bold; width: 120px; }
+        .info-val { border-bottom: 1px solid #000; flex-grow: 1; text-align: center; }
+        .mid-info { display: flex; justify-content: space-between; margin-bottom: 20px; align-items: flex-end;}
+        .student-details { width: 70%; }
+        .comp-id-box { width: 100px; height: 100px; border: 2px solid #333; text-align: center; font-size: 12px; display:flex; align-items:flex-end; justify-content:center; padding-bottom: 5px;}
+        .marks-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; text-align: center; }
+        .marks-table th, .marks-table td { border: 1px solid #333; padding: 8px; }
+        .marks-table th { background: #3b5998; color: #fff; }
+        .marks-table td:nth-child(2) { text-align: left; padding-left: 15px; }
+        .summary-section { display: flex; justify-content: space-between; margin-bottom: 40px; align-items: stretch; }
+        .summary-col { width: 30%; }
+        .summary-box { border: 2px solid #333; padding: 15px; text-align: center; height: 100%; box-sizing: border-box; display:flex; flex-direction:column; justify-content:center; }
+        .summary-box .grade { color: #3b5998; font-size: 24px; font-weight: bold; margin-bottom: 5px;}
+        .summary-box .remarks { font-size: 14px; }
+        .signatures { display: flex; justify-content: space-between; margin-top: 50px; }
+        .sig-box { text-align: center; width: 200px; }
+        .sig-line { border-top: 1px solid #000; margin-top: 40px; padding-top: 5px; }
+        .footer { text-align: center; margin-top: 30px; font-size: 14px; color: #3b5998; font-weight: bold; }
+        .qr-placeholder { position: absolute; top: 40px; right: 40px; width: 100px; height: 100px; }
+        
+        @media print {
+            body { background: #fff; padding: 0; display: block; }
+            .card-container { box-shadow: none; width: 100%; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="card-container">
+        <div class="header">
+            <img src="{{ url_for('static', filename='egslogo.jpg') }}" alt="EGS Logo" style="width: 90px; height: 90px; object-fit: contain; position: absolute; top: 40px; left: 40px; border-radius: 8px;">
+            <h1>EXECUTIVE GRAMMAR SCHOOL</h1>
+            <h2>Gojra Campus</h2>
+            <h3>Computerized Result Card</h3>
+        </div>
+        
+        <div class="top-info">
+            <div class="info-col">
+                <div class="info-row"><div class="info-label">Roll No.</div><div class="info-val">: {{ data.roll_no }}</div></div>
+                <div class="info-row"><div class="info-label">Reg/Ref No</div><div class="info-val">: {{ data.reg_no }}</div></div>
+                <div class="info-row"><div class="info-label">Result Status</div><div class="info-val">: {{ data.status }}</div></div>
+            </div>
+            <div class="info-col">
+                <div class="info-row"><div class="info-label">Class</div><div class="info-val">: {{ data.class_name }}</div></div>
+                <div class="info-row"><div class="info-label">Session</div><div class="info-val">: {{ data.session_year }}</div></div>
+                <div class="info-row"><div class="info-label">Exam</div><div class="info-val">: {{ data.term if data.term else 'Final Term' }}</div></div>
+            </div>
+        </div>
+        
+        <div class="mid-info">
+            <div class="student-details">
+                <div class="info-row" style="margin-bottom: 15px;"><div class="info-label" style="width: 150px;">Student Name:</div><div class="info-val" style="text-align: left; padding-left:10px;">{{ data.name }}</div></div>
+                <div class="info-row"><div class="info-label" style="width: 150px;">Father's Name:</div><div class="info-val" style="text-align: left; padding-left:10px;">{{ data.father_name }}</div></div>
+            </div>
+            <div>
+                <div style="width: 100px; height: 100px; border: 2px solid #333; position: relative; overflow: hidden; box-sizing: border-box; background-color: #f9f9f9;">
+                    {% if data.photo %}
+                    <img src="{{ data.photo }}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1;">
+                    {% endif %}
+                    <div style="position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(255,255,255,0.85); text-align: center; font-size: 11px; padding: 3px 0; font-weight: bold; z-index: 2; border-top: 1px solid rgba(0,0,0,0.1);">
+                        Comp ID<br>{{ data.campus_id }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <table class="marks-table">
+            <thead>
+                <tr>
+                    <th style="width: 10%;">Sr.No:</th>
+                    <th style="width: 40%;">Subject</th>
+                    <th style="width: 15%;">Max Marks</th>
+                    <th style="width: 15%;">Obt Marks</th>
+                    <th style="width: 20%;">Marks%</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set default_max = 50 if data.class_name in ['1','2','3','4','5','6','7','8'] else 75 %}
+                {% set count = namespace(value=1) %}
+                {% for subject, marks in data.marks_data.items() %}
+                    {% set max_subject_marks = default_max %}
+                    {% if data.subjects_data %}
+                        {% for s in data.subjects_data %}
+                            {% if s.name == subject %}
+                                {% set max_subject_marks = s.max %}
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+                <tr>
+                    <td>{{ count.value }}</td>
+                    <td>{{ subject | upper }}</td>
+                    <td>{{ max_subject_marks }}</td>
+                    <td>{{ marks }}</td>
+                    <td>{{ ((marks / max_subject_marks) * 100) | round(1) }}%</td>
+                </tr>
+                {% set count.value = count.value + 1 %}
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <div class="summary-section">
+            <div class="summary-col">
+                <div class="info-row"><div class="info-label" style="width:100px;">Total Marks</div><div class="info-val" style="border:1px solid #000; height: 25px;">{{ data.total_marks }}</div></div>
+                <div class="info-row" style="margin-top: 15px;"><div class="info-label" style="width:100px;">Percentage %</div><div class="info-val" style="border:1px solid #000; height: 25px;">{{ data.percentage }}</div></div>
+                <div class="info-row" style="margin-top: 15px;"><div class="info-label" style="width:100px;">Position</div><div class="info-val" style="border:1px solid #000; height: 25px;">{{ data.position }}</div></div>
+            </div>
+            
+            <div class="summary-col">
+                <div class="info-row"><div class="info-label" style="width:100px;">Obtained Marks</div><div class="info-val" style="border:1px solid #000; height: 25px;">{{ data.obtained_marks }}</div></div>
+                <div class="info-row" style="margin-top: 15px;"><div class="info-label" style="width:100px;">Grade</div><div class="info-val" style="border:1px solid #000; height: 25px;">{{ data.grade }}</div></div>
+                <div class="info-row" style="margin-top: 15px;"><div class="info-label" style="width:100px;">Remarks</div><div class="info-val" style="border:1px solid #000; height: 25px;">{{ data.remarks }}</div></div>
+            </div>
+            
+            <div class="summary-col">
+                <div class="summary-box">
+                    <div class="grade">Grade {{ data.grade }}</div>
+                    <div class="remarks">{{ data.remarks }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="signatures">
+            <div class="sig-box">
+                <div class="sig-line">PRINCIPAL SIGNATURE</div>
+            </div>
+            <div class="sig-box">
+                <div class="sig-line">EXAMINATION HEAD</div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            For mistakes and any other query please call or whatsapp 03001232192
+        </div>
+    </div>
+</body>
+</html>
